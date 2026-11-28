@@ -529,17 +529,44 @@ footer{
 
 /* Responsivo mobile */
 @media(max-width:680px){
-  .header-inner{padding:10px 16px;gap:10px;}
-  .btn-buscar{padding:0 14px;font-size:.75rem;}
-  .favs-bar{padding:7px 16px;}
-  .page-wrap{padding:16px 16px 32px;}
+  /* Header compacto */
+  .header-inner{padding:8px 12px;gap:8px;}
+  .logo-img{width:32px;height:32px;}
+  .logo-name{font-size:.85rem;}
+  .logo-sub{font-size:.48rem;}
+  .search-wrap{flex:1;min-width:0;}
+  .search-input{font-size:.8rem;height:36px;}
+  .btn-buscar{padding:0 12px;font-size:.75rem;height:36px;white-space:nowrap;}
+
+  /* Autocomplete cobre tela inteira horizontalmente */
+  .ac-box{
+    position:fixed;
+    left:8px;right:8px;
+    top:56px; /* abaixo do header */
+    width:auto;
+    max-height:60vh;
+    overflow-y:auto;
+    z-index:9999;
+  }
+  .ac-item{font-size:.85rem;padding:11px 12px;}
+
+  /* Barra de pontos */
+  .favs-bar{padding:6px 12px;gap:6px;}
+  .ponto-btn{font-size:.72rem;padding:5px 10px;}
+  .ponto-chegar{font-size:.65rem;}
+
+  /* Conteúdo */
+  .page-wrap{padding:14px 12px 32px;}
   .mapa-tabs{flex-wrap:wrap;}
   .cards-grid{gap:10px;}
-  /* autocomplete ocupa a largura total no mobile */
-  .ac-box{
-    position:fixed;left:12px;right:12px;
-    top:auto;width:auto;
-  }
+
+  /* Score hero */
+  .score-num{font-size:3.5rem;}
+  .gauge-wrap{height:90px;}
+
+  /* Coeficiente de maré — mais compacto */
+  .coef-card{padding:5px 10px;min-width:62px;}
+  .coef-num{font-size:1.25rem;}
 }
 </style>
 </head>
@@ -961,6 +988,13 @@ document.addEventListener('click', e => {
 
 async function buscarSugestoes(q) {
   acBox.innerHTML = '<div class="ac-loading">🔍 Buscando...</div>';
+  // No mobile, posiciona o AC logo abaixo do header fixo
+  if (window.innerWidth <= 680) {
+    const headerH = document.querySelector('header')?.offsetHeight || 56;
+    acBox.style.top = (headerH + 4) + 'px';
+  } else {
+    acBox.style.top = '';
+  }
   acBox.classList.add('open');
   try {
     const res  = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=pt&format=json`);
