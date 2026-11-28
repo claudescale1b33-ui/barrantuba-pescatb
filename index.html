@@ -114,7 +114,9 @@ header{
   background:var(--bg-card);border:1.5px solid var(--border);
   border-radius:var(--radius);box-shadow:var(--shadow-md);
   display:none;z-index:200;overflow:hidden;
+  min-width:260px;
 }
+.ac-item{white-space:normal;word-break:break-word;}
 .ac-box.open{display:block;}
 .ac-item{
   display:flex;align-items:center;gap:10px;padding:10px 14px;
@@ -533,6 +535,11 @@ footer{
   .page-wrap{padding:16px 16px 32px;}
   .mapa-tabs{flex-wrap:wrap;}
   .cards-grid{gap:10px;}
+  /* autocomplete ocupa a largura total no mobile */
+  .ac-box{
+    position:fixed;left:12px;right:12px;
+    top:auto;width:auto;
+  }
 }
 </style>
 </head>
