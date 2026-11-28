@@ -3667,11 +3667,22 @@ async function iniciarBusca(nomePedido, latDireto, lonDireto) {
       +`&forecast_days=${Math.min(16,diasForecast)}&timezone=auto`;
     const marineUrl=`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&current=wave_height&hourly=sea_level_height_msl&forecast_days=2&timezone=auto`;
 
-    const [meteoRes,marineRes]=await Promise.all([fetch(meteoUrl).catch(()=>null), fetch(marineUrl).catch(()=>null)]);
-    if (!meteoRes || !meteoRes.ok) throw new Error('Falha ao buscar dados climáticos. Verifique a conexão e tente novamente.');
-    const meteo=await meteoRes.json().catch(()=>{ throw new Error('Resposta inválida da API de clima.'); });
-    if (!meteo) throw new Error('Dados climáticos não retornados. Verifique a conexão.');
-    const marine=marineRes?await marineRes.json().catch(()=>null):null;
+    // Tenta buscar com retry automático (até 2 tentativas)
+    let meteoRes = null, tentativas = 0;
+    while (!meteoRes && tentativas < 2) {
+      tentativas++;
+      meteoRes = await fetch(meteoUrl).catch(()=>null);
+      if (meteoRes && !meteoRes.ok) {
+        const txt = await meteoRes.text().catch(()=>'');
+        throw new Error(`API clima retornou erro ${meteoRes.status}. ${txt.slice(0,120)}`);
+      }
+      if (!meteoRes && tentativas < 2) await new Promise(r=>setTimeout(r,1500));
+    }
+    if (!meteoRes) throw new Error('Sem conexão com a API de clima. Verifique sua internet e tente novamente.');
+    const meteo = await meteoRes.json().catch(()=>null);
+    if (!meteo) throw new Error('Resposta inválida da API de clima.');
+    const marineRes = await fetch(marineUrl).catch(()=>null);
+    const marine = marineRes?.ok ? await marineRes.json().catch(()=>null) : null;
 
     // Usa a data selecionada para todos os cálculos
     const dataSel = _dataSelecionada;
