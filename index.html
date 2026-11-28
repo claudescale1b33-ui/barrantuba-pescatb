@@ -3670,7 +3670,7 @@ async function iniciarBusca(nomePedido, latDireto, lonDireto) {
     const [meteoRes,marineRes]=await Promise.all([fetch(meteoUrl).catch(()=>null), fetch(marineUrl).catch(()=>null)]);
     if (!meteoRes || !meteoRes.ok) throw new Error('Falha ao buscar dados climáticos. Verifique a conexão e tente novamente.');
     const meteo=await meteoRes.json().catch(()=>{ throw new Error('Resposta inválida da API de clima.'); });
-    if (!meteo || !meteo.hourly || !meteo.current) throw new Error('Dados climáticos incompletos. Tente novamente em instantes.');
+    if (!meteo) throw new Error('Dados climáticos não retornados. Verifique a conexão.');
     const marine=marineRes?await marineRes.json().catch(()=>null):null;
 
     // Usa a data selecionada para todos os cálculos
@@ -3680,30 +3680,31 @@ async function iniciarBusca(nomePedido, latDireto, lonDireto) {
     // Para datas futuras: usar dados hourly do dia correto
     const dataStr = isoDate(dataSel);
 
-    const c=meteo.current;
+    const c=meteo.current||{};
+    const h=meteo.hourly||{};
     // Pressão: usa hora a hora da data selecionada
     let pressaoHist, pressaoTend, vento, codigoClima, temp, umidade, precip;
 
     if (eHoje) {
-      pressaoHist = meteo.hourly.surface_pressure.slice(0,8);
+      pressaoHist = (h.surface_pressure||[]).slice(0,8);
       pressaoTend = pressaoHist.length>1 ? pressaoHist[pressaoHist.length-1]-pressaoHist[0] : 0;
-      vento = c.wind_speed_10m;
-      codigoClima = c.weather_code;
-      temp = c.temperature_2m;
-      umidade = c.relative_humidity_2m;
-      precip = c.precipitation;
+      vento = c.wind_speed_10m??0;
+      codigoClima = c.weather_code??0;
+      temp = c.temperature_2m??null;
+      umidade = c.relative_humidity_2m??null;
+      precip = c.precipitation??0;
     } else {
       // Encontra o índice do meio-dia da data selecionada nos dados hourly
       const noonStr = dataStr + 'T12';
-      const idx = meteo.hourly.time.findIndex(t => t.startsWith(noonStr));
+      const idx = (h.time||[]).findIndex(t => t.startsWith(noonStr));
       const si = idx >= 0 ? Math.max(0, idx-4) : 0;
-      pressaoHist = meteo.hourly.surface_pressure.slice(si, si+8).filter(Boolean);
+      pressaoHist = (h.surface_pressure||[]).slice(si, si+8).filter(Boolean);
       pressaoTend = pressaoHist.length>1 ? pressaoHist[pressaoHist.length-1]-pressaoHist[0] : 0;
-      vento = idx >= 0 ? (meteo.hourly.wind_speed_10m?.[idx] ?? c.wind_speed_10m) : c.wind_speed_10m;
-      codigoClima = idx >= 0 ? (meteo.hourly.weather_code?.[idx] ?? c.weather_code) : c.weather_code;
-      temp = idx >= 0 ? (meteo.hourly.temperature_2m?.[idx] ?? c.temperature_2m) : c.temperature_2m;
-      umidade = c.relative_humidity_2m;
-      precip = idx >= 0 ? (meteo.hourly.precipitation?.[idx] ?? c.precipitation) : c.precipitation;
+      vento = idx >= 0 ? (h.wind_speed_10m?.[idx] ?? c.wind_speed_10m ?? 0) : (c.wind_speed_10m??0);
+      codigoClima = idx >= 0 ? (h.weather_code?.[idx] ?? c.weather_code ?? 0) : (c.weather_code??0);
+      temp = idx >= 0 ? (h.temperature_2m?.[idx] ?? c.temperature_2m ?? null) : (c.temperature_2m??null);
+      umidade = c.relative_humidity_2m??null;
+      precip = idx >= 0 ? (h.precipitation?.[idx] ?? c.precipitation ?? 0) : (c.precipitation??0);
     }
 
     const ondas=marine?.current?.wave_height??null;
@@ -3825,13 +3826,13 @@ async function iniciarBusca(nomePedido, latDireto, lonDireto) {
     setChip('chuvaChip', precip>5?'Chuva forte':precip>0?'Chuva leve (bom!)':'Sem chuva', precip>5?'bad':'ok');
 
     // Hora a hora — do dia selecionado
-    const horas=meteo.hourly;
+    const horas=h; // já é meteo.hourly com fallback {}
     // Encontra faixa de 24h a partir da meia-noite do dia selecionado
-    const slIdx = horas.time.findIndex(t => t.startsWith(dataStr));
+    const slIdx = (horas.time||[]).findIndex(t => t.startsWith(dataStr));
     const sl = slIdx >= 0 ? slIdx : 0;
     const horaData=[];
-    for(let i=sl;i<sl+24&&i<horas.time.length;i++)
-      horaData.push({hora:new Date(horas.time[i]).getHours(),temp:horas.temperature_2m[i],vento:horas.wind_speed_10m[i],chuva:horas.precipitation[i],codigoClima:horas.weather_code[i]});
+    for(let i=sl;i<sl+24&&i<(horas.time||[]).length;i++)
+      horaData.push({hora:new Date(horas.time[i]).getHours(),temp:(horas.temperature_2m||[])[i],vento:(horas.wind_speed_10m||[])[i],chuva:(horas.precipitation||[])[i],codigoClima:(horas.weather_code||[])[i]});
     renderHoras(horaData, eHoje);
 
     // Mapa
