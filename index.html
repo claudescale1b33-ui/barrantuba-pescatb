@@ -131,8 +131,9 @@ header{
 /* Favoritos */
 .favs-bar{
   background:var(--bg-card);border-bottom:1px solid var(--border);
-  padding:8px 24px;display:flex;align-items:center;gap:8px;
+  padding:8px 24px;display:flex;align-items:flex-start;gap:8px;
   overflow-x:auto;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
 }
 .favs-bar::-webkit-scrollbar{display:none;}
 .fav-label{font-size:.68rem;font-weight:600;color:var(--text-muted);
@@ -3666,8 +3667,10 @@ async function iniciarBusca(nomePedido, latDireto, lonDireto) {
       +`&forecast_days=${Math.min(16,diasForecast)}&timezone=auto`;
     const marineUrl=`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&current=wave_height&hourly=sea_level_height_msl&forecast_days=2&timezone=auto`;
 
-    const [meteoRes,marineRes]=await Promise.all([fetch(meteoUrl), fetch(marineUrl).catch(()=>null)]);
-    const meteo=await meteoRes.json();
+    const [meteoRes,marineRes]=await Promise.all([fetch(meteoUrl).catch(()=>null), fetch(marineUrl).catch(()=>null)]);
+    if (!meteoRes || !meteoRes.ok) throw new Error('Falha ao buscar dados climáticos. Verifique a conexão e tente novamente.');
+    const meteo=await meteoRes.json().catch(()=>{ throw new Error('Resposta inválida da API de clima.'); });
+    if (!meteo || !meteo.hourly || !meteo.current) throw new Error('Dados climáticos incompletos. Tente novamente em instantes.');
     const marine=marineRes?await marineRes.json().catch(()=>null):null;
 
     // Usa a data selecionada para todos os cálculos
